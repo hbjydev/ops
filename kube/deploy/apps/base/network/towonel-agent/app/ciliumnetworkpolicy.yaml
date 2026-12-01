@@ -36,9 +36,9 @@ spec:
             app: stunner
       toPorts:
         - ports:
-            - port: '3478'
+            - port: '3480'
               protocol: UDP
-            - port: '5349'
+            - port: '5351'
               protocol: TCP
     - toEndpoints:
         - matchLabels:

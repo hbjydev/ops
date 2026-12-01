@@ -85,14 +85,14 @@ spec:
                   origin: forgejo-ssh.dev.svc.cluster.local:22
                   listen_port: 2468
                 - name: stunner-turns-tls
-                  origin: stunner.network.svc.cluster.local:5349
+                  origin: stunner.network.svc.cluster.local:5351
                   listen_port: 5351
                 - name: spt
                   origin: spt.gameservers.svc.cluster.local:6969
                   listen_port: 6969
               udpServices:
                 - name: stunner-turn-udp
-                  origin: stunner.network.svc.cluster.local:3478
+                  origin: stunner.network.svc.cluster.local:3480
                   listen_port: 3480
                 - name: spt-hayden-server
                   origin: 192.168.4.97:25565
