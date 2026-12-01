@@ -74,7 +74,7 @@ spec:
           app:
             image:
               repository: forgejo.ellis.link/continuwuation/continuwuity
-              tag: v26.11.0-alpha.2-maxperf@sha256:2a7570577b79bc8b45584758e1f3bf6c0ada889043ca3b052f52fb2b0421cf97
+              tag: v26.11.0@sha256:cfd1e271a4d3877f2fdcda9a4a6e7a536e02ac9a7bcc1a336c10b005a756fd5d
             env:
               CONTINUWUITY_LOG: info
               CONTINUWUITY_ADDRESS: 0.0.0.0
