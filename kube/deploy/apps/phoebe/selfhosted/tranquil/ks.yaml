@@ -101,7 +101,6 @@ spec:
                       INVITE_CODE_REQUIRED: true
                       MAIL_FROM_ADDRESS: pds@hayden.moe
                       MAIL_FROM_NAME: Hayden's PDS
-                      CRAWLERS: https://bsky.network,https://relay.upcloud.world
             configMaps:
               msmtprc:
                 enabled: true
