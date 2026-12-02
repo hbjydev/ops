@@ -53,6 +53,8 @@ spec:
                 secretKeyRef:
                   name: tranquil-media-s3
                   key: AWS_SECRET_ACCESS_KEY
+              AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+              AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
             envFrom:
               - secretRef:
                   name: tranquil-secret
