@@ -41,10 +41,7 @@ spec:
                 secretKeyRef:
                   name: tranquil-media-s3
                   key: S3_BUCKET
-              S3_ENDPOINT:
-                secretKeyRef:
-                  name: tranquil-media-s3
-                  key: AWS_ENDPOINT_URL
+              S3_ENDPOINT: http://storage.googleapis.com
               AWS_ACCESS_KEY_ID:
                 secretKeyRef:
                   name: tranquil-media-s3
@@ -53,9 +50,6 @@ spec:
                 secretKeyRef:
                   name: tranquil-media-s3
                   key: AWS_SECRET_ACCESS_KEY
-              AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-              AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-              RUST_LOG: info,tranquil_storage=debug,aws_smithy_runtime=debug,aws_sdk_s3=debug
             envFrom:
               - secretRef:
                   name: tranquil-secret
