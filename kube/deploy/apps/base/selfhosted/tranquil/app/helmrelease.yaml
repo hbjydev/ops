@@ -55,6 +55,7 @@ spec:
                   key: AWS_SECRET_ACCESS_KEY
               AWS_REQUEST_CHECKSUM_CALCULATION: when_required
               AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+              RUST_LOG: info,tranquil_storage=debug,aws_smithy_runtime=debug,aws_sdk_s3=debug
             envFrom:
               - secretRef:
                   name: tranquil-secret
