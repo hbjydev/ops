@@ -8,3 +8,4 @@ resources:
   - ./garagecluster.yaml
   - ./httproute.yaml
   - ./kopiur.yaml
+  - ./referencegrant.yaml

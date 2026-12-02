@@ -39,6 +39,16 @@ spec:
               protocol: TCP
             - port: '3903'
               protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            egress.netpol.home.arpa/garage: allow
+          matchExpressions:
+            - key: io.kubernetes.pod.namespace
+              operator: Exists
+      toPorts:
+        - ports:
+            - port: '3900'
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
@@ -46,4 +56,27 @@ spec:
       toPorts:
         - ports:
             - port: '3901'
+              protocol: TCP
+
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+# Label-selected S3 clients of the Garage cluster.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: np-e-a-apps-to-garage
+spec:
+  enableDefaultDeny:
+    egress: false
+  endpointSelector:
+    matchLabels:
+      egress.netpol.home.arpa/garage: allow
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: garage-system
+            garage.rajsingh.info/cluster: garage
+      toPorts:
+        - ports:
+            - port: '3900'
               protocol: TCP

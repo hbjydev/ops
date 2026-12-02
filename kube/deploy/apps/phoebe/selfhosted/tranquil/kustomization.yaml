@@ -8,3 +8,4 @@ resources:
   - ./externalsecret.yaml
   - ./serviceproject.yaml
   - ./storagebucket.yaml
+  - ./garage.yaml

@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/garage.rajsingh.info/garagereferencegrant_v1beta1.json
+# Lets app namespaces declare their own buckets and keys against this cluster.
+apiVersion: garage.rajsingh.info/v1beta1
+kind: GarageReferenceGrant
+metadata:
+  name: selfhosted
+spec:
+  from:
+    - kind: GarageBucket
+      namespace: selfhosted
+    - kind: GarageKey
+      namespace: selfhosted
+  to:
+    - kind: GarageCluster
+      name: garage

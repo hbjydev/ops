@@ -20,6 +20,7 @@ spec:
             egress.netpol.home.arpa/internet: allow
             egress.netpol.home.arpa/smtp-relay: allow
             egress.netpol.home.arpa/postgres: allow
+            egress.netpol.home.arpa/garage: allow
             trust.home.arpa/inject: "true"
             ingress.netpol.home.arpa/o11y: allow
         strategy: RollingUpdate
