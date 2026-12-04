@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/plastic-labs/honcho
-              tag: v3.6.2@sha256:3860692fb036b2453a2c14e2cee02ce57170b4e58d95250b73fddf956a2747c5
+              tag: v3.8.0@sha256:4ceff9c31676929e13bd88b880b5244c7d396e52b08a39147bc427126340d609
             command:
               - /bin/sh
               - -c
@@ -86,7 +86,7 @@ spec:
           deriver:
             image:
               repository: ghcr.io/plastic-labs/honcho
-              tag: v3.6.2@sha256:3860692fb036b2453a2c14e2cee02ce57170b4e58d95250b73fddf956a2747c5
+              tag: v3.8.0@sha256:4ceff9c31676929e13bd88b880b5244c7d396e52b08a39147bc427126340d609
             command:
               - "/bin/sh"
               - "-c"
