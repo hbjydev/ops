@@ -137,7 +137,9 @@ spec:
                 value: allow
           - target:
               kind: Deployment
-              name: (source-controller|helm-controller|notification-controller)
+              # kustomize-controller fetches remote kustomize resources
+              # (e.g. the KubeVirt and CDI operator release manifests).
+              name: (source-controller|helm-controller|kustomize-controller|notification-controller)
             patch: |
               - op: add
                 path: /spec/template/metadata/labels/egress.netpol.home.arpa~1internet-https
