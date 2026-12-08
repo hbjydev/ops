@@ -61,7 +61,9 @@ spec:
                       egress.netpol.home.arpa/internet-https: allow
             target:
               kind: Deployment
-              name: source-controller
+              # kustomize-controller fetches remote kustomize resources
+              # (e.g. the KubeVirt and CDI operator release manifests).
+              name: (source-controller|kustomize-controller)
 
           # Increase the number of workers
           - patch: |-
