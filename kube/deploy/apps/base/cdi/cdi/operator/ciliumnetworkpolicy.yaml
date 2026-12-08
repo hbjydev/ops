@@ -1,0 +1,42 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# CDI's operator generates its components and their pod labels cannot be
+# configured. Allow the API server both ways (watches and admission webhooks),
+# intra-namespace traffic, and cdi-deployment polling importer progress
+# metrics on TCP 8443 in the importing namespace.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: np-x-a-cdi-components
+spec:
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - kube-apiserver
+        - host
+    - fromEndpoints:
+        - {}
+  egress:
+    - toEntities:
+        - kube-apiserver
+    - toEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - {}
+    - toEndpoints:
+        - matchLabels:
+            prometheus.cdi.kubevirt.io: "true"
+          matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP

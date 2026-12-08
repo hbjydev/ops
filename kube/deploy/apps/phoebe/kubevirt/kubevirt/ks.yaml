@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt
+  namespace: kubevirt
+spec:
+  dependsOn:
+    - name: multus
+      namespace: kube-system
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: virt-operator
+      namespace: kubevirt
+  interval: 1h
+  path: ./kube/deploy/apps/base/kubevirt/kubevirt/operator
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: kubevirt
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-config
+  namespace: kubevirt
+spec:
+  dependsOn:
+    - name: kubevirt
+  # The operator creates the VirtualMachine CRDs and components only after
+  # the KubeVirt CR exists; it reports phase Deployed once they are ready.
+  healthCheckExprs:
+    - apiVersion: kubevirt.io/v1
+      kind: KubeVirt
+      current: has(status.phase) && status.phase == 'Deployed'
+  interval: 1h
+  path: ./kube/deploy/apps/phoebe/kubevirt/kubevirt/config
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: kubevirt
+  timeout: 15m
+  wait: true
