@@ -1,0 +1,70 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kubevirt.io/virtualmachine_v1.json
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: haos
+spec:
+  runStrategy: Always
+  dataVolumeTemplates:
+    - metadata:
+        name: haos-root
+      spec:
+        # One-time seed only: HAOS updates itself in place after first boot,
+        # so this version never needs bumping.
+        source:
+          http:
+            url: https://github.com/home-assistant/operating-system/releases/download/18.4/haos_ova-18.4.qcow2.xz
+        storage:
+          storageClassName: miroir-local
+          accessModes:
+            - ReadWriteOnce
+          volumeMode: Filesystem
+          resources:
+            requests:
+              # The OVA image's virtual size is 32GiB; leave room to grow.
+              storage: 64Gi
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: haos
+      annotations:
+        # Nothing in virt-launcher uses the trust bundle.
+        trust.home.arpa/inject: "false"
+    spec:
+      # Single node: a VM can never be live-migrated, so evicting it would
+      # block node drains (Talos upgrades) forever. Let it be shut down.
+      evictionStrategy: None
+      domain:
+        cpu:
+          cores: 2
+        memory:
+          guest: 4Gi
+        firmware:
+          bootloader:
+            # HAOS needs UEFI. It boots from the fallback path on its ESP, so
+            # no persistent NVRAM is needed.
+            efi:
+              secureBoot: false
+        devices:
+          # IoT VLAN only: no pod-network NIC in the guest.
+          autoattachPodInterface: false
+          disks:
+            - name: root
+              disk:
+                bus: virtio
+          interfaces:
+            - name: iot
+              binding:
+                name: macvtap
+              # Fixed so the IoT router can hand out a DHCP reservation.
+              macAddress: c6:07:27:af:fb:60
+          rng: {}
+      networks:
+        - name: iot
+          multus:
+            networkName: kube-system/iot-macvtap
+      volumes:
+        - name: root
+          dataVolume:
+            name: haos-root
