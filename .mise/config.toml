@@ -25,6 +25,7 @@ cmctl = "2.6.2"
 "github:home-operations/kopiur" = { version = "0.11.2", matching = "kubectl-kopiur_", rename_exe = "kubectl-kopiur", os = ["!windows"] }
 "github:cloudnative-pg/cloudnative-pg" = { version = "v1.30.2", matching = "kubectl-cnpg_", rename_exe = "kubectl-cnpg" }
 "github:kguardian-dev/kguardian" = { version = "1.12.0", version_prefix = "advisor/", rename_exe = "kubectl-kguardian" }
+"aqua:kubevirt/kubevirt/virtctl" = "latest"
 
 [hooks]
 postinstall = "hk install"
