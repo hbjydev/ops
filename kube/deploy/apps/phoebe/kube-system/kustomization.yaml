@@ -6,7 +6,6 @@ resources:
   - ./runtimeclass.yaml
   - multus/controller.yaml
   - multus/ks.yaml
-  - macvtap-cni/ks.yaml
   - ./cilium
 namespace: kube-system
 components:
