@@ -40,15 +40,6 @@ spec:
           cores: 2
         memory:
           guest: 4Gi
-        resources:
-          # KubeVirt >= 1.10 no longer injects NAD `resourceName` requests
-          # (ExternalNetResourceInjection is GA), so request the macvtap
-          # device for the iot-macvtap network explicitly. Without it, the
-          # device plugin allocates nothing and multus has no deviceID.
-          requests:
-            macvtap.network.kubevirt.io/iot: "1"
-          limits:
-            macvtap.network.kubevirt.io/iot: "1"
         firmware:
           bootloader:
             # HAOS needs UEFI. It boots from the fallback path on its ESP, so
