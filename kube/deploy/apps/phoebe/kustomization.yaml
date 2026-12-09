@@ -25,7 +25,6 @@ resources:
   - ./crossplane-system/crossplane/controller.yaml
   - ./kro-system/kro/ks.yaml
   - ./ai
-  - ./cdi
   - ./cert-manager
   - ./cnpg-system
   - ./crossplane-system
@@ -40,7 +39,6 @@ resources:
   - ./kguardian
   - ./kro-system
   - ./kube-system
-  - ./kubevirt
   - ./matrix
   - ./media
   - ./miroir-system
