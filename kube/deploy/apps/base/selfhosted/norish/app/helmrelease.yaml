@@ -44,7 +44,7 @@ spec:
           app:
             image:
               repository: norishapp/norish
-              tag: v0.27.0-beta@sha256:9d53a73da34e3a83b9dd6b3d55da72563add3a4588d25e332fa071c12f104a44
+              tag: v0.28.0-beta@sha256:ad4fe4dce32c028353563adcdf1933814bada0596d5cbde7c01bae1466497d8c
             env:
               PORT: &port 8080
               DATABASE_URL:
