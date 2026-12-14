@@ -28,7 +28,7 @@ spec:
           app:
             image:
               repository: atcr.io/tranquil.farm/tranquil-pds
-              digest: sha256:2e65a8adfc0e68d55b0c9965409d7fdeb15b39411ed03eedd7895a44ac9a5983
+              digest: sha256:b214116af019a5329ea498f515f380dee9f7c3c7016e2806cc5a697a8ed8c486
             env:
               TZ: Europe/London
               SERVER_HOST: 0.0.0.0
