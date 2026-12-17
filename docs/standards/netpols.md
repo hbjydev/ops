@@ -73,7 +73,6 @@ the shared public HTTPS allowance rather than a separate hostname allowlist.
 | --- | --- | --- |
 | `cnpg-system` | `cloudnative-pg` | Instance status/PostgreSQL on TCP 8000/5432 across managed clusters; Barman plugin RPC on TCP 9090 |
 | `cnpg-system` | `cloudnative-pg-barman-cloud-plugin` | CNPG-I requests from the CNPG controller on TCP 9090 |
-| `crossplane-system` | `crossplane` | Composition function RPC on TCP 9443, including function-side ingress |
 | `dragonfly-system` | `dragonfly-operator` | Dragonfly admin TCP 9999; the existing `egress.netpol.home.arpa/dragonfly` allowance covers client TCP 6379 |
 | `flux-system` | `tofu-controller` | Runner RPC on TCP 30000; Flux artifact/event traffic on TCP 9090, including receiver-side ingress |
 | `garage-system` | `garage-operator` | Managed Garage admin APIs on TCP 3903 |
@@ -87,11 +86,7 @@ The PostgreSQL client label only targets the named postgres cluster and does
 not cover instance status on TCP 8000, so it does not replace CNPG's operator
 policy across managed clusters.
 
-Most charts expose pod-label values directly. Crossplane's shared `customLabels`
-cover API egress and monitoring on both controllers; a targeted Helm
-post-renderer adds webhook ingress and public HTTPS only to the main controller.
-The RBAC manager does not receive registry or composition-function access.
-Generated providers still need their own allowances for the APIs they manage.
+Most charts expose pod-label values directly.
 
 Kaniop's chart does not expose operator pod labels, so its Helm post-renderer
 patches the Deployment pod template. The CRD apply hook inherits API egress via
