@@ -6,6 +6,4 @@ namespace: selfhosted
 resources:
   - ./ks.yaml
   - ./externalsecret.yaml
-  - ./serviceproject.yaml
-  - ./storagebucket.yaml
   - ./garage.yaml

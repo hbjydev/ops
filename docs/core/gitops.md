@@ -35,7 +35,6 @@ Namespace compositions select these independent integrations:
 - `kube/components/namespace`: namespace creation and pruning protection.
 - `kube/components/namespace-backups`: backup mover annotations.
 - `kube/components/app-template`: the namespace-local chart source.
-- `kube/components/infra-folder`: the Crossplane NamespaceFolder integration.
 - `kube/clusters/phoebe/components/registry-credentials`: registry secrets.
 - `kube/clusters/phoebe/components/github-status`: GitHub credentials and Flux status.
 - `kube/clusters/phoebe/components/sops`: the namespace-local decryption key.
