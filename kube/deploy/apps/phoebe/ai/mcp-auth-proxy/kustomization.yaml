@@ -5,4 +5,5 @@ kind: Kustomization
 namespace: ai
 resources:
   - ./ks.yaml
+  - ./litellmteam.yaml
   - ./litellmvirtualkey.yaml

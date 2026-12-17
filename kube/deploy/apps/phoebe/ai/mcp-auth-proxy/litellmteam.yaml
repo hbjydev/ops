@@ -1,0 +1,19 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmteam_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMTeam
+metadata:
+  name: mcp-auth-proxy
+  labels:
+    app.kubernetes.io/name: &app mcp-auth-proxy
+spec:
+  proxyRef: litellm
+  alias: mcp-auth-proxy
+  # LiteLLM denies MCP to keys with no granted servers, so grant them here.
+  mcpServers:
+    - context7
+    - kguardian
+    - hass
+    - miniflux
+    - victorialogs
+    - victoriametrics

@@ -11,3 +11,4 @@ spec:
   secretName: mcp-auth-proxy-litellm
   secretKey: PROXY_BEARER_TOKEN
   keyAlias: mcp-auth-proxy
+  teamID: mcp-auth-proxy
