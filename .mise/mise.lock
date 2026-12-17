@@ -147,6 +147,7 @@ url_api = "https://api.github.com/repos/cilium/cilium-cli/releases/assets/739456
 version = "0.6.2"
 backend = "aqua:postfinance/topf"
 specifiers = ["0.6.2"]
+unsupported_platforms = ["windows-x64"]
 
 [tools."aqua:postfinance/topf"."platforms.linux-arm64"]
 checksum = "sha256:8f528bd90fc3d173a0a10609dbc1a5001ae002f44fd75c214b5e760aff3f0514"
@@ -408,6 +409,7 @@ url_api = "https://api.github.com/repos/cloudnative-pg/cloudnative-pg/releases/a
 version = "v1.12.0"
 backend = "github:kguardian-dev/kguardian"
 specifiers = ["1.12.0"]
+unsupported_platforms = ["windows-x64"]
 
 [tools."github:kguardian-dev/kguardian".options]
 version_prefix = "advisor/"
