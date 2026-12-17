@@ -168,11 +168,10 @@ When a wrapper only imports `ks.yaml`, reference that file directly from the
 cluster composition instead. Select local deployment declarations explicitly
 rather than recursively scanning all available shared controllers.
 
-Use the offline render helper for either kind of build root:
+Use the offline render helper on a build root:
 
 ```sh
 scripts/render-manifests kube/deploy/apps/phoebe
-scripts/render-manifests kube/deploy/apps/phoebe/crossplane-system/crossplane/gcp
 ```
 
 The helper uses Flux's in-memory build and does not write generated files to the
@@ -228,12 +227,12 @@ do not add them to an existing namespace aggregate merely to make them available
 The cluster composition also supplies the selected controllers' namespaces.
 
 Phoebe selects CloudNativePG and Barman, Dragonfly, Garage, OpenTelemetry,
-Envoy Gateway, Crossplane, kro, tofu-controller, tuppr and miroir. Rhea selects
-only OpenTelemetry, Envoy Gateway and tuppr from this batch. Rhea does not gain
+Envoy Gateway, kro, tofu-controller, tuppr and miroir. Rhea selects only
+OpenTelemetry, Envoy Gateway and tuppr from this batch. Rhea does not gain
 collectors, gateways or upgrade plans just by selecting their controllers.
 
 Shared Helm values live inline in each HelmRelease; cluster-local Flux
 Kustomizations supply overrides through resource patches. Phoebe retains its
-Grafana Operator bindings, Crossplane credentials and packages, and tofu runner
-permissions under `kube/deploy/apps/phoebe`. Database/storage instances,
+Grafana Operator bindings and tofu runner permissions under
+`kube/deploy/apps/phoebe`. Database/storage instances,
 collectors, gateway resources and upgrade plans remain cluster-specific.
