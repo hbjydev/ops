@@ -28,6 +28,9 @@ spec:
               spec:
                 forProvider:
                   billingAccount: 017336-A9FFB2-6A25BD
+                  # provider-gcp v3 defaults projects to PREVENT, which blocks
+                  # Crossplane from tearing them down when the XR is deleted.
+                  deletionPolicy: DELETE
                 providerConfigRef:
                   kind: ClusterProviderConfig
                   name: gcp-cloudplatform
