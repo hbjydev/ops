@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sigbit/mcp-auth-proxy
-              tag: v2.11.1@sha256:2939ee28e7f71e096c4bd4795bcd9449c865dad9b8e7b1ec5f528c364af20265
+              tag: v2.11.5@sha256:33106c0182f89018e595d4ce7067885f42e7fa70886c280a72aa3b593f55cf7d
             env:
               NO_AUTO_TLS: "true"
               LISTEN: :8080
