@@ -97,6 +97,8 @@ spec:
                         port: &port 8080
             controllers:
               searxng:
+                # Temporarily paused while Hayden is away; review after 2027-01-06.
+                replicas: 0
                 containers:
                   app:
                     env:
