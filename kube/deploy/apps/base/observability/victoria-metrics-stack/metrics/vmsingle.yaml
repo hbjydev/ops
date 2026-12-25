@@ -20,6 +20,9 @@ spec:
 
   retentionPeriod: "${RETENTION_PERIOD}"
 
+  extraArgs:
+    vmalert.proxyURL: http://vmalert-victoria-metrics.${NAMESPACE}.svc:8080
+
   storage:
     storageClassName: "${STORAGE_CLASS}"
     resources:
