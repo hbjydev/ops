@@ -179,6 +179,15 @@ spec:
             - key: k8s:io.kubernetes.pod.namespace
               operator: Exists
   ingress:
+    # UniFi Teleport clients use a separate routed address pool.
+    - fromCIDR:
+        - 192.168.2.0/24
+      toPorts:
+        - ports:
+            - port: '10080'
+              protocol: TCP
+            - port: '10443'
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
