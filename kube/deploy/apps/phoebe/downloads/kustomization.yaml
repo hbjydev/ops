@@ -9,6 +9,7 @@ resources:
   - ./slskd
   - ./radarr
   - ./sonarr
+  - bazarr/ks.yaml
   - ./lidarr
   - ./prowlarr
 namespace: downloads
