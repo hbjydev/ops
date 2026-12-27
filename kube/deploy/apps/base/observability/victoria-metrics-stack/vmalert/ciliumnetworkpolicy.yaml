@@ -11,6 +11,15 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: vmalert
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmsingle
+            app.kubernetes.io/instance: victoria-metrics
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

@@ -30,3 +30,13 @@ spec:
         - ports:
             - port: '8429'
               protocol: TCP
+
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmalert
+            app.kubernetes.io/instance: victoria-metrics
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
