@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/core/service_v1.json
+apiVersion: v1
+kind: Service
+metadata:
+  name: hermes-agent
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: hermes-agent
+  ports:
+    - name: webapp
+      port: 9120
+      targetPort: webapp
+      protocol: TCP

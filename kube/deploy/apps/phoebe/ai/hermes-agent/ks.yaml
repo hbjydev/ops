@@ -8,13 +8,20 @@ metadata:
   labels:
     kustomization.flux.home.arpa/helm-defaults: disabled
 spec:
-  suspend: true # Activate only after creating the new Matrix credentials.
+  suspend: true # Activate only after creating Matrix credentials and verifying gateway/storage.
   interval: 1h
   path: ./kube/deploy/apps/phoebe/ai/hermes-agent/app
   targetNamespace: ai
   components:
     - ../../../../../../components/kopiur
+    - ../../../../../../components/kanidm/public
   dependsOn:
+    - name: envoy-gateway-gateways
+      namespace: network
+    - name: kaniop-instance
+      namespace: security
+    - name: core-ksgate
+      namespace: kube-system
     - name: onepassword
       namespace: external-secrets
     - name: miroir-config
@@ -29,6 +36,13 @@ spec:
     substitute:
       APP: hermes-agent
       NAMESPACE: ai
+      OIDC_DISPLAY_NAME: Hermes Agent
+      OIDC_GROUP_PREFIX: hermes-agent
+      OIDC_IMAGE_URL: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/hermes-agent.png
+      OIDC_ORIGIN: https://hermes-agent.hayden.moe/
+      OIDC_REDIRECT_URLS: '["https://hermes-agent.hayden.moe/auth/callback"]'
+      OIDC_USERS_GROUP_MEMBERS: '[hayden]'
+      OIDC_ADMIN_GROUP_MEMBERS: '[hayden]'
       KOPIUR_CAPACITY: 15Gi
       KOPIUR_REPOSITORY: hetzner
       KOPIUR_STORAGECLASS: miroir-local

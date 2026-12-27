@@ -17,14 +17,16 @@ does not start the bot or allocate its storage.
 - A single `Recreate` Deployment uses the upstream s6 entrypoint. It needs a root
   bootstrap to run s6; the gateway and agent/plugin code run as the image's
   unprivileged Hermes user (UID/GID 10000). There is no Kubernetes API token,
-  host mount, Docker socket, privileged container or inbound HTTP service.
+  host mount, Docker socket or privileged container. The authenticated Webapp
+  listener is exposed only through the external HTTPS Gateway.
 - A new 15 GiB `miroir-local` claim, protected by Kopiur, holds `/opt/data`:
   sessions, memory, skills, plugin code and generated dependency environments,
   Matrix crypto state, workspace, mise config/tools/cache and the formula prefix.
   Keep an eye on disk usage: tool rebuilds and formulae can be large, and this
   whole PVC is backed up. Confirm headroom and the existing Kopiur repository is healthy
   before enabling the app.
-- Network isolation denies unsolicited inbound traffic and other egress; the
+- Network isolation allows only external Envoy pods to the Webapp port and denies
+  other unsolicited inbound traffic; the
   existing Cilium label policies allow DNS, public HTTPS, the external gateway
   (for Matrix) and LiteLLM. Add narrowly scoped access for any future plugin
   which explicitly needs another internal service. Do not mount admin
@@ -107,13 +109,16 @@ mise run kubeconfig phoebe
 export KUBECONFIG="$PWD/kube/clusters/phoebe/kubeconfig"
 ```
 
-Once the secrets are prepared and storage checked, change `spec.suspend: true`
+Once the secrets are prepared, storage checked, and the gateway log redaction
+is reconciled (see **Mobile access** below), change `spec.suspend: true`
 to `false` in `kube/deploy/apps/phoebe/ai/hermes-agent/ks.yaml` and merge that
 change. (Suspending Flux after deployment does **not** stop an existing bot.)
 
 ```sh
 flux reconcile kustomization cluster-apps -n flux-system --with-source
 flux reconcile kustomization hermes-agent -n ai --with-source
+flux get kustomizations -n ai
+kubectl -n ai get kanidmoauth2client hermes-agent
 kubectl -n ai wait --for=condition=Ready externalsecret/hermes-agent-matrix --timeout=5m
 kubectl -n ai get pvc hermes-agent
 kubectl -n ai rollout status deployment/hermes-agent --timeout=10m
@@ -133,6 +138,55 @@ to select Sol, test a turn, then switch back to Luna if desired. In the intended
 private room, set the notification destination with `!sethome` (or `/sethome` if
 your client passes it through), if you want cron/heartbeat notifications there.
 Do not set a public room as the notification destination.
+
+### Mobile access (Hermes Webapp and Kanidm)
+
+The new gateway Webapp is served at `https://hermes-agent.hayden.moe` through
+Phoebe's existing external HTTPS listener. The old Hermes hostname and OIDC
+client are untouched. The gateway's legacy dashboard (9119) and OpenAI-style
+API server remain disabled. No second login proxy is used: the mobile app's
+native auth and WebSocket requests need to reach Hermes itself.
+
+The existing `kanidm/public` component provisions a public PKCE (S256) client
+`hermes-agent` and an owner-only group containing `hayden`. It registers only
+`https://hermes-agent.hayden.moe/auth/callback` as the callback. There is no
+OIDC client secret to create or copy. A pod scheduling gate waits for the
+client to reconcile. Every admitted OIDC user has full owner access to this
+agent; do not broaden the group to household or general users. Hermes verifies
+the issuer and client audience itself.
+
+The Webapp listener listens on port 9120 within the pod and the ClusterIP
+Service routes only that port. Only the external Envoy pods may connect; the
+matching dataplane egress policy is limited to 9120. `dashboard.trusted_proxies`
+uses Phoebe's bounded pod CIDR because Envoy replica IPs are dynamic; the
+port-scoped ingress policy restricts which pods may forward headers. The HTTPS
+route explicitly sets the canonical forwarding headers and strips an arbitrary
+prefix. Envoy's shared access log uses `%PATH(NQ:ORIG_OR_PATH)%` so OAuth codes
+and WebSocket bearer tokens in query strings are not recorded (paths without
+queries remain logged). Verify the updated Envoy configuration is accepted and
+reconciled before enabling Hermes. Do not expose port 9120 directly.
+
+After rollout, first check from an unauthenticated browser or curl:
+
+```sh
+curl -fsS https://hermes-agent.hayden.moe/api/status | jq '{auth_required, auth_providers}'
+curl -sS -o /dev/null -w '%{http_code}\n' https://hermes-agent.hayden.moe/api/auth/me
+```
+
+Expect the status probe to show `auth_required: true` and `self-hosted` as the
+only sign-in provider. The unauthenticated request must return HTTP 401. Verify the login redirects to Kanidm, sets Secure cookies, and rejects
+an account that is not assigned to the app (do not create a test user just for
+this). Verify an unauthenticated WebSocket cannot open a chat and that a harmless
+canary query to the Hermes hostname is absent from gateway log **query strings**.
+If any of these checks fail, disable the HTTPRoute and investigate before use.
+
+On Hermes Mobile, choose **Connect to a Self-Hosted Server**, enter
+`https://hermes-agent.hayden.moe` and follow the sign-in flow using your Kanidm
+account. Check one harmless chat and confirm it appears in the shared gateway
+sessions. Matrix can still be used independently. Push notifications may need
+the optional mobile connector plugin; do not enable it until reviewed.
+See the [pinned Webapp authentication guide](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/features/webapp-auth.md#self-hosted-oidc)
+and [mobile guide](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/mobile.md).
 
 ## 3. Mise and Homebrew
 
