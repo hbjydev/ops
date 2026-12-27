@@ -1,0 +1,221 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/apps/deployment_v1.json
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes-agent
+  labels:
+    app.kubernetes.io/name: hermes-agent
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-agent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hermes-agent
+        egress.netpol.home.arpa/litellm: allow
+        egress.netpol.home.arpa/external-gateway: allow
+        egress.netpol.home.arpa/internet-https: allow
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: bootstrap
+          image: &image docker.io/nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
+          command: ["/bin/bash", "/bootstrap/bootstrap.sh"]
+          env:
+            - name: HOME
+              value: /opt/data
+            - name: HERMES_HOME
+              value: /opt/data
+            - name: XDG_CONFIG_HOME
+              value: /opt/data/.config
+            - name: XDG_CACHE_HOME
+              value: /opt/data/.cache
+            - name: XDG_DATA_HOME
+              value: /opt/data/.local/share
+            - name: XDG_STATE_HOME
+              value: /opt/data/.local/state
+            - name: MISE_CONFIG_DIR
+              value: /opt/data/.config/mise
+            - name: MISE_DATA_DIR
+              value: /opt/data/.local/share/mise
+            - name: MISE_CACHE_DIR
+              value: /opt/data/.cache/mise
+            - name: MISE_STATE_DIR
+              value: /opt/data/.local/state/mise
+            - name: MISE_PYTHON_COMPILE
+              value: "false"
+            - name: TZ
+              value: Europe/London
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10000
+            runAsGroup: 10000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+            - name: mise-bin
+              mountPath: /opt/mise-bin
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: gateway
+          image: *image
+          # Keep the upstream s6 entrypoint and its dependency reconciliation;
+          # fail closed before it starts if a required credential is empty.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              test -n "$MATRIX_ACCESS_TOKEN"
+              test -n "$MATRIX_USER_ID"
+              test -n "$MATRIX_ALLOWED_USERS"
+              test -n "$MATRIX_ALLOWED_ROOMS"
+              test -n "$OPENAI_API_KEY"
+              exec /opt/hermes/docker/entrypoint-dispatch.sh gateway run
+          env:
+            - name: HOME
+              value: /opt/data
+            - name: HERMES_HOME
+              value: /opt/data
+            - name: XDG_CONFIG_HOME
+              value: /opt/data/.config
+            - name: XDG_CACHE_HOME
+              value: /opt/data/.cache
+            - name: XDG_DATA_HOME
+              value: /opt/data/.local/share
+            - name: XDG_STATE_HOME
+              value: /opt/data/.local/state
+            - name: MISE_CONFIG_DIR
+              value: /opt/data/.config/mise
+            - name: MISE_DATA_DIR
+              value: /opt/data/.local/share/mise
+            - name: MISE_CACHE_DIR
+              value: /opt/data/.cache/mise
+            - name: MISE_STATE_DIR
+              value: /opt/data/.local/state/mise
+            - name: MISE_PYTHON_COMPILE
+              value: "false"
+            - name: TZ
+              value: Europe/London
+            - name: HERMES_UID
+              value: "10000"
+            - name: HERMES_GID
+              value: "10000"
+            - name: MATRIX_HOMESERVER
+              value: https://matrix.hayden.moe
+            - name: MATRIX_E2EE_MODE
+              value: required
+            - name: MATRIX_ALLOW_ALL_USERS
+              value: "false"
+            - name: API_SERVER_ENABLED
+              value: "false"
+            - name: HERMES_DASHBOARD
+              value: "0"
+            - name: MATRIX_REQUIRE_MENTION
+              value: "true"
+            - name: MATRIX_ALLOW_ROOM_MENTIONS
+              value: "false"
+            - name: MATRIX_ACCESS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-agent-matrix
+                  key: access-token
+            - name: MATRIX_USER_ID
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-agent-matrix
+                  key: user-id
+            - name: MATRIX_ALLOWED_USERS
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-agent-matrix
+                  key: allowed-users
+            - name: MATRIX_ALLOWED_ROOMS
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-agent-matrix
+                  key: allowed-rooms
+            - name: MATRIX_RECOVERY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-agent-matrix
+                  key: recovery-key
+                  optional: true
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-agent-litellm
+                  key: api-key
+          # The upstream image runs its init/s6 supervisor as root and drops
+          # the gateway and all agent/plugin processes to UID/GID 10000.
+          # No host mounts, Docker socket, Kubernetes credentials or privileged mode.
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL", "SETGID", "SETUID"]
+          resources:
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /opt/data
+            - name: data
+              mountPath: /home/linuxbrew/.linuxbrew
+              subPath: homebrew
+            - name: mise-bin
+              mountPath: /usr/local/bin/mise
+              subPath: mise
+              readOnly: true
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+            - name: bootstrap
+              mountPath: /etc/profile.d/zz-hermes-mise.sh
+              subPath: zz-hermes-mise.sh
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: hermes-agent
+        - name: mise-bin
+          emptyDir: {}
+        - name: bootstrap
+          configMap:
+            name: hermes-agent-bootstrap
+        - name: tmp
+          emptyDir: {}

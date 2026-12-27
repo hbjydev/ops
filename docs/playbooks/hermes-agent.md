@@ -1,0 +1,261 @@
+# Hermes Agent on Phoebe
+
+A new, independent Hermes Agent on Phoebe, in namespace `ai`. It does not import an
+existing Hermes configuration, Matrix device, virtual key, PVC, or plugin.
+The Flux Kustomization `hermes-agent` is **suspended by default**: merging this PR
+does not start the bot or allocate its storage.
+
+## Architecture
+
+- The versioned official Hermes image v1.1.1 (pinned manifest digest) owns Hermes
+  itself, its Python environment, and dependency generations (Hermes PM).
+  The full image includes Matrix and its E2EE dependencies.
+- The init container installs a checksum-pinned mise binary and the initial
+  toolchain (Node 26.15.1 and Python 3.14.9). These are for terminal tools and
+  plugins, not a replacement for the Hermes-managed Python runtime. The image
+  already includes uv for Hermes PM.
+- A single `Recreate` Deployment uses the upstream s6 entrypoint. It needs a root
+  bootstrap to run s6; the gateway and agent/plugin code run as the image's
+  unprivileged Hermes user (UID/GID 10000). There is no Kubernetes API token,
+  host mount, Docker socket, privileged container or inbound HTTP service.
+- A new 15 GiB `miroir-local` claim, protected by Kopiur, holds `/opt/data`:
+  sessions, memory, skills, plugin code and generated dependency environments,
+  Matrix crypto state, workspace, mise config/tools/cache and Linuxbrew. Keep an
+  eye on disk usage: tool rebuilds and Homebrew can be large, and this whole PVC
+  is backed up. Confirm headroom and the existing Kopiur repository is healthy
+  before enabling the app.
+- Network isolation denies unsolicited inbound traffic and other egress; the
+  existing Cilium label policies allow DNS, public HTTPS, the external gateway
+  (for Matrix) and LiteLLM. Add narrowly scoped access for any future plugin
+  which explicitly needs another internal service. Do not mount admin
+  credentials or grant whole-cluster access.
+
+The app is deliberately local to Phoebe rather than adding another unused
+shared base. Its Kubernetes manifests and bootstrap files are under
+`kube/deploy/apps/phoebe/ai/hermes-agent/app`.
+
+## 1. Prepare Matrix and credentials
+
+Use the existing Matrix homeserver at `https://matrix.hayden.moe`. Its Matrix
+server name is `hayden.moe`. Create a **new, non-admin bot account**, for example
+`@hermes-agent:hayden.moe`, using your existing Continuwuity account-provisioning
+process. Do not reuse the existing Hermes device or your personal account.
+
+Sign into a Matrix client as that new account. Copy its access token from
+Element's Settings → Help & About → Advanced (do not paste it into a terminal
+history or Git). Create or invite the bot to a private, encrypted test room;
+note its actual room ID (starts with `!`, not the `#` alias). Get the exact Matrix
+user ID(s) authorised to talk to the bot.
+
+In the 1Password vault `cluster-phoebe`, create a distinct item named
+`app-hermes-agent` with these field labels:
+
+| Field | Value |
+| --- | --- |
+| `access-token` | New bot's own Matrix access token |
+| `user-id` | New bot's full Matrix user ID |
+| `allowed-users` | Comma-separated full Matrix user IDs permitted to interact with the bot |
+| `allowed-rooms` | Comma-separated private room IDs, not aliases |
+| `recovery-key` | Optional Matrix recovery key, for the bot account's cross-signing |
+
+Never paste these values into the Git repo. The ExternalSecret extracts the item
+into `hermes-agent-matrix` in the `ai` namespace. The four required fields must
+exist and be non-empty; the startup guard refuses to start otherwise. Do not use
+wildcards or grant broad sender access. Hermes' Matrix adapter exempts DMs (and
+two-person rooms treated as DMs) from the room allowlist, so the exact **user**
+allowlist is important.
+
+E2EE is required by default, rather than silently falling back to no encryption.
+If the bot has a recovery key, provide it for cross-signing. Otherwise follow
+the [Matrix setup and E2EE guide](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/messaging/matrix.md).
+Persist the device's crypto store; if it is lost, generate a fresh bot access
+token/device as directed upstream rather than reusing a stale crypto identity.
+
+No separate LiteLLM password is required: the new `LiteLLMVirtualKey` named
+`hermes-agent` creates `hermes-agent-litellm` with key `api-key`. Initially it is
+limited to `deepseek-v4-flash` and `gpt-6-luna`; the former uses the existing chat
+completion route and is seeded as the default. Review the model allowlist before
+adding more.
+
+## 2. Enable and verify
+
+Use the repo's existing mise toolchain on your workstation:
+
+```sh
+mise install
+mise run kubeconfig phoebe
+export KUBECONFIG="$PWD/kube/clusters/phoebe/kubeconfig"
+```
+
+Once the secrets are prepared and storage checked, change `spec.suspend: true`
+to `false` in `kube/deploy/apps/phoebe/ai/hermes-agent/ks.yaml` and merge that
+change. (Suspending Flux after deployment does **not** stop an existing bot.)
+
+```sh
+flux reconcile kustomization cluster-apps -n flux-system --with-source
+flux reconcile kustomization hermes-agent -n ai --with-source
+kubectl -n ai wait --for=condition=Ready externalsecret/hermes-agent-matrix --timeout=5m
+kubectl -n ai get pvc hermes-agent
+kubectl -n ai rollout status deployment/hermes-agent --timeout=10m
+kubectl -n ai logs deployment/hermes-agent -c bootstrap
+kubectl -n ai logs deployment/hermes-agent -c gateway --tail=100
+kubectl -n ai exec deployment/hermes-agent -c gateway -- hermes gateway status
+```
+
+The first bootstrap downloads the pinned mise binary and the configured tools.
+Subsequent restarts reuse the tools on the PVC. If startup fails, inspect the
+appropriate container log; don't expose the Secret values.
+
+From your authorised Matrix account, send a harmless message to the bot in the
+private encrypted room. Check that the response is encrypted, that the selected
+model works and that an unlisted sender cannot trigger a turn. In the intended
+private room, set the notification destination with `!sethome` (or `/sethome` if
+your client passes it through), if you want cron/heartbeat notifications there.
+Do not set a public room as the notification destination.
+
+## 3. Mise and Homebrew
+
+Open a shell as the **Hermes user**, not root. Kubernetes exec defaults to the
+container's root bootstrap UID, so explicitly drop privileges:
+
+```sh
+kubectl -n ai exec -it deployment/hermes-agent -c gateway -- \
+  /command/s6-setuidgid hermes /usr/bin/env HOME=/opt/data /bin/bash -l
+cd /opt/data
+mise --version
+mise ls
+mise run bootstrap
+mise exec -- node --version
+mise exec -- python --version
+```
+
+The initial global mise config is seeded into
+`/opt/data/.config/mise/config.toml`, and the default global toolchain is
+installed by the init container. Login shells find its shims automatically.
+In a non-login script or plugin, use `mise exec -- <command>` for managed
+tools rather than relying on PATH. Do not use mise to replace Hermes's own
+internal interpreter or apply `pip install` to the sealed application venv.
+
+Add further tools to the persistent global configuration using `mise use -g`
+with reviewed tool names and versions. Run `mise run bootstrap` again; both
+the config and installed tools are retained on pod replacement. Keep signature
+and checksum verification enabled.
+
+Homebrew is optional and is installed via the mise task, not by running the
+system-wide Homebrew installer or granting sudo:
+
+```sh
+# This file is seeded once; edit it before applying your own package list.
+cat /opt/data/Brewfile
+mise run bootstrap:brew
+/home/linuxbrew/.linuxbrew/bin/brew list
+```
+
+The task clones Homebrew 7.0.22 in the standard Linuxbrew prefix,
+`/home/linuxbrew/.linuxbrew`, backed by the same PVC, and uses `brew bundle`
+to install the persisted Brewfile. The example contains only `tree`; add
+or remove formulae as appropriate. Re-run the task when the Brewfile changes.
+To use the new PATH in the current shell, open another login shell or run
+`eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`.
+Manage upgrades deliberately with `brew update` and `brew upgrade`.
+Some formulae may require OS packages not present in the base image; use a
+reviewed derivative image for those rather than giving the agent root or
+running apt on every start. Bootstrapping Homebrew is intentionally not an
+automatic part of each pod start.
+
+## 4. Install a plugin (including Heartbeat 2.0)
+
+Choose the actual source and review it first; no third-party plugin is
+preinstalled or implicitly trusted by this deployment. Use the same
+non-root shell from above:
+
+```sh
+# The following are placeholders for the supplied plugin repository and commit.
+hermes plugins install owner/repo --ref <reviewed-full-commit-sha> --no-enable
+hermes plugins list
+
+# After reviewing the installed manifest and code, enable its actual plugin name.
+hermes plugins enable <plugin-name>
+hermes plugins list
+```
+
+Run the interactive prompts for Python dependencies and capability requests
+yourself. Do not use `--force` to bypass a plugin security check. For native
+plugins packaged as directories, Hermes also discovers
+`$HERMES_HOME/plugins/<name>/plugin.yaml`; enable the registered name explicitly.
+See the pinned [Hermes plugin guide](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/apps/docs/content/en/user-guide/features/plugins.md).
+
+### Optional: HeartBeat 2.0 specifically
+
+[HeartBeat 2.0](https://github.com/electricsheephq/heartbeat2) is also listed in the
+[Hermes Marketplace](https://hermesagent.com/marketplace/heartbeat2). Its upstream
+v0.6.5 tag was resolved to the following commit on 27 December 2026; review the
+source before enabling it, or use a newer release after reviewing it.
+
+```sh
+hermes plugins install electricsheephq/heartbeat2 --ref 93f9f0307a3089669762de02e7c013414e454d13 --no-enable
+hermes plugins enable heartbeat2
+```
+
+When you explicitly want it to initiate gateway turns, merge this setting into
+the **existing** `plugins` section in `/opt/data/config.yaml`; don't overwrite the
+enabled plugin list or other entries.
+
+```yaml
+plugins:
+  entries:
+    heartbeat2:
+      allow_gateway_injection: true
+      settings:
+        agent_can_create: ask_first
+        own_time_hours: 0
+        dm_only: true
+        max_model_wakes_per_day: 4
+        max_messages_per_day: 2
+```
+
+Keep own time off initially and review the plugin's budgets and quiet hours
+with `hermes plugins config heartbeat2`. For silent wakes, upstream recommends
+`display.interim_assistant_messages: false` and
+`display.platforms.matrix.tool_progress: off`. Matrix rooms treated as DMs have
+additional controls in HeartBeat; only enable active roles in intended private
+conversations. Restart, check `/pulse` (or `!pulse`) and schedule one harmless
+five-minute reminder in the authorised encrypted DM before trusting background
+work. `/pulse off` stops the plugin's work in that chat. Neither plugin installation
+nor proactive turns are enabled by this PR.
+
+Hermes may install approved Python plugin dependencies via its PM-managed
+generations under `/opt/data/installs`, and Node dependencies into the plugin
+directory. Code, configuration, dependency selections and state persist on the
+PVC. Plugin installation does not require the agent to edit the container image
+or receive the Docker socket. Changes to `config.yaml`, `mise.toml` or `Brewfile`
+seeds are intentionally applied only to new state; deliberately edit the
+persisted files on an existing agent or migrate them in a follow-up change.
+
+After installing/enabling a plugin, restart the gateway if the plugin needs it:
+
+```sh
+kubectl -n ai rollout restart deployment/hermes-agent
+kubectl -n ai rollout status deployment/hermes-agent --timeout=10m
+kubectl -n ai exec deployment/hermes-agent -c gateway -- hermes plugins list
+kubectl -n ai exec deployment/hermes-agent -c gateway -- hermes gateway status
+```
+
+Verify the plugin survives the restart, that it can send a test notification to
+the intended Matrix room, and that disabled plugins do not load.
+
+## 5. Stop, upgrade and recover
+
+To stop the new bot without removing its data, set `spec.replicas: 0` in its
+Deployment in Git and reconcile it. Re-enable with `1`. Never run two instances
+against the same Matrix device and PVC. Do not delete the Flux Kustomization to
+stop the bot; pruning could remove the PVC.
+
+Update the official image digest/tag together in the init container (the gateway
+uses its YAML anchor). Review migration notes for the new release and verify
+the backup before upgrading. Keep the existing persisted state and Matrix crypto
+store. The pinned mise version/checksums are maintained in `bootstrap.sh`; update
+all architecture checksums in the same commit.
+
+This setup is intentionally separate from the existing Hermes definition and
+does not remove or alter it.

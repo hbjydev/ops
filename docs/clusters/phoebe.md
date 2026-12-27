@@ -19,6 +19,11 @@ namespace composition and the Helm-defaults opt-out label.
 The [migration plan](phoebe-migration.md) records the earlier ownership transfers,
 certificate hierarchy and rollback conditions.
 
+## Hermes Agent
+
+See the [clean Hermes Agent install and Matrix setup](../playbooks/hermes-agent.md).
+The new installation is suspended until its own credentials are prepared.
+
 ## External Secrets
 
 Phoebe selects the shared `core-external-secrets` Flux owner. Its local declaration

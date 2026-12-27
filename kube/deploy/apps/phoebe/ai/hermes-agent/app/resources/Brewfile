@@ -1,0 +1,2 @@
+# Optional CLI packages. Edit this persisted file before running bootstrap:brew.
+brew "tree"
