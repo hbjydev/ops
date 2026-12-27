@@ -1,15 +1,15 @@
 model:
   provider: custom:litellm-responses
-  default: gpt-6.2-sol
+  default: gpt-6.1-luna
 providers:
   litellm-responses:
     api: http://litellm.ai.svc.cluster.local:4000/v1
     key_env: OPENAI_API_KEY
     transport: codex_responses
-    default_model: gpt-6.2-sol
+    default_model: gpt-6.1-luna
     models:
-      gpt-6.2-sol: {}
       gpt-6.1-luna: {}
+      gpt-6.2-sol: {}
 terminal:
   backend: local
   cwd: /opt/data/workspace

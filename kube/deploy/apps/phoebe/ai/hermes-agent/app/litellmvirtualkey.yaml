@@ -10,5 +10,5 @@ spec:
   secretKey: api-key
   keyAlias: hermes-agent
   models:
-    - gpt-6.2-sol
     - gpt-6.1-luna
+    - gpt-6.2-sol

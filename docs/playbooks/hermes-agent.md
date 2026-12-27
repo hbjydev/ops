@@ -73,7 +73,7 @@ token/device as directed upstream rather than reusing a stale crypto identity.
 
 No separate LiteLLM password is required: the new `LiteLLMVirtualKey` named
 `hermes-agent` creates `hermes-agent-litellm` with key `api-key`. Initially it is
-limited to `gpt-6.2-sol` and `gpt-6.1-luna`, with Sol as the default. The PR adds
+limited to `gpt-6.1-luna` and `gpt-6.2-sol`, with Luna as the default. The PR adds
 both aliases to the existing LiteLLM proxy; both use the Responses API via a
 named Hermes custom provider (`transport: codex_responses`). Confirm the proxy's
 upstream account supports both aliases and test both after enabling the app.
@@ -111,7 +111,7 @@ appropriate container log; don't expose the Secret values.
 From your authorised Matrix account, send a harmless message to the bot in the
 private encrypted room. Check that the response is encrypted, that the selected
 model works and that an unlisted sender cannot trigger a turn. Use `hermes model`
-to select Luna, test a turn, then switch back to Sol if desired. In the intended
+to select Sol, test a turn, then switch back to Luna if desired. In the intended
 private room, set the notification destination with `!sethome` (or `/sethome` if
 your client passes it through), if you want cron/heartbeat notifications there.
 Do not set a public room as the notification destination.
