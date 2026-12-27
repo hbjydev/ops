@@ -20,9 +20,9 @@ does not start the bot or allocate its storage.
   host mount, Docker socket, privileged container or inbound HTTP service.
 - A new 15 GiB `miroir-local` claim, protected by Kopiur, holds `/opt/data`:
   sessions, memory, skills, plugin code and generated dependency environments,
-  Matrix crypto state, workspace, mise config/tools/cache and Linuxbrew. Keep an
-  eye on disk usage: tool rebuilds and Homebrew can be large, and this whole PVC
-  is backed up. Confirm headroom and the existing Kopiur repository is healthy
+  Matrix crypto state, workspace, mise config/tools/cache and the formula prefix.
+  Keep an eye on disk usage: tool rebuilds and formulae can be large, and this
+  whole PVC is backed up. Confirm headroom and the existing Kopiur repository is healthy
   before enabling the app.
 - Network isolation denies unsolicited inbound traffic and other egress; the
   existing Cilium label policies allow DNS, public HTTPS, the external gateway
@@ -73,9 +73,11 @@ token/device as directed upstream rather than reusing a stale crypto identity.
 
 No separate LiteLLM password is required: the new `LiteLLMVirtualKey` named
 `hermes-agent` creates `hermes-agent-litellm` with key `api-key`. Initially it is
-limited to `deepseek-v4-flash` and `gpt-6-luna`; the former uses the existing chat
-completion route and is seeded as the default. Review the model allowlist before
-adding more.
+limited to `gpt-6.2-sol` and `gpt-6.1-luna`, with Sol as the default. The PR adds
+both aliases to the existing LiteLLM proxy; both use the Responses API via a
+named Hermes custom provider (`transport: codex_responses`). Confirm the proxy's
+upstream account supports both aliases and test both after enabling the app.
+The model declarations can reconcile independently of the suspended Hermes app.
 
 ## 2. Enable and verify
 
@@ -108,7 +110,8 @@ appropriate container log; don't expose the Secret values.
 
 From your authorised Matrix account, send a harmless message to the bot in the
 private encrypted room. Check that the response is encrypted, that the selected
-model works and that an unlisted sender cannot trigger a turn. In the intended
+model works and that an unlisted sender cannot trigger a turn. Use `hermes model`
+to select Luna, test a turn, then switch back to Sol if desired. In the intended
 private room, set the notification destination with `!sethome` (or `/sethome` if
 your client passes it through), if you want cron/heartbeat notifications there.
 Do not set a public room as the notification destination.
@@ -124,7 +127,7 @@ kubectl -n ai exec -it deployment/hermes-agent -c gateway -- \
 cd /opt/data
 mise --version
 mise ls
-mise run bootstrap
+mise bootstrap --only tools
 mise exec -- node --version
 mise exec -- python --version
 ```
@@ -137,31 +140,38 @@ tools rather than relying on PATH. Do not use mise to replace Hermes's own
 internal interpreter or apply `pip install` to the sealed application venv.
 
 Add further tools to the persistent global configuration using `mise use -g`
-with reviewed tool names and versions. Run `mise run bootstrap` again; both
-the config and installed tools are retained on pod replacement. Keep signature
+with reviewed tool names and versions. Run `mise bootstrap --only tools` again;
+both the config and installed tools are retained on pod replacement. Keep signature
 and checksum verification enabled.
 
-Homebrew is optional and is installed via the mise task, not by running the
-system-wide Homebrew installer or granting sudo:
+Mise installs Homebrew formulae directly using its native `brew` bootstrap
+manager; there is no Homebrew checkout, Brewfile, or `brew` executable needed.
+The standard formula prefix `/home/linuxbrew/.linuxbrew` is backed by the PVC,
+with the directory prepared by the init container as the Hermes user. Keep
+sudo disabled (the seed sets `settings.system_packages.sudo = false`). The
+seeded `[bootstrap.packages]` contains `"brew:tree" = "latest"` as an example.
+Review the package list before installing:
 
 ```sh
-# This file is seeded once; edit it before applying your own package list.
-cat /opt/data/Brewfile
-mise run bootstrap:brew
-/home/linuxbrew/.linuxbrew/bin/brew list
+mise bootstrap --only packages,tools --dry-run
+mise bootstrap --only packages,tools
+mise bootstrap packages status
+tree --version
 ```
 
-The task clones Homebrew 7.0.22 in the standard Linuxbrew prefix,
-`/home/linuxbrew/.linuxbrew`, backed by the same PVC, and uses `brew bundle`
-to install the persisted Brewfile. The example contains only `tree`; add
-or remove formulae as appropriate. Re-run the task when the Brewfile changes.
-To use the new PATH in the current shell, open another login shell or run
-`eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`.
-Manage upgrades deliberately with `brew update` and `brew upgrade`.
-Some formulae may require OS packages not present in the base image; use a
-reviewed derivative image for those rather than giving the agent root or
-running apt on every start. Bootstrapping Homebrew is intentionally not an
-automatic part of each pod start.
+To persist and install another formula, or explicitly upgrade formulae:
+
+```sh
+mise bootstrap packages use -g brew:jq
+mise bootstrap packages upgrade --manager brew --dry-run
+mise bootstrap packages upgrade --manager brew
+```
+
+The formula prefix's `bin` and `sbin` are already on login shell PATH; no
+`brew shellenv` is needed. Formulae are optional, not installed on each pod
+start (the init container runs only the native `tools` phase). If a formula
+requires OS packages not present in the base image, use a reviewed derivative
+image rather than granting the agent root. See the [native brew bootstrap docs](https://mise.jdx.dev/bootstrap/packages/brew.html).
 
 ## 4. Install a plugin (including Heartbeat 2.0)
 
@@ -228,7 +238,7 @@ Hermes may install approved Python plugin dependencies via its PM-managed
 generations under `/opt/data/installs`, and Node dependencies into the plugin
 directory. Code, configuration, dependency selections and state persist on the
 PVC. Plugin installation does not require the agent to edit the container image
-or receive the Docker socket. Changes to `config.yaml`, `mise.toml` or `Brewfile`
+or receive the Docker socket. Changes to `config.yaml` or `mise.toml`
 seeds are intentionally applied only to new state; deliberately edit the
 persisted files on an existing agent or migrate them in a follow-up change.
 

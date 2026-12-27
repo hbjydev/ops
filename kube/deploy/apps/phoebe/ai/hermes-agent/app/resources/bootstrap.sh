@@ -37,10 +37,9 @@ seed() {
 }
 seed /bootstrap/config.yaml "$HERMES_HOME/config.yaml"
 seed /bootstrap/mise.toml "$MISE_CONFIG_DIR/config.toml"
-seed /bootstrap/Brewfile "$HERMES_HOME/Brewfile"
 
 cd "$HERMES_HOME"
 export PATH="/opt/mise-bin:$PATH"
 mise trust "$MISE_CONFIG_DIR/config.toml"
-MISE_YES=1 mise install
+mise bootstrap --only tools --yes
 mise reshim

@@ -2,10 +2,9 @@
 node = "26.15.1"
 python = "3.14.9"
 
-[tasks.bootstrap]
-description = "Install the agent's mise-managed command-line tools"
-run = "mise install && mise reshim"
+# Optional formulae installed natively by mise, without a Homebrew installation.
+[bootstrap.packages]
+"brew:tree" = "latest"
 
-[tasks."bootstrap:brew"]
-description = "Install Homebrew in the persistent prefix and apply the Brewfile"
-run = "bash /bootstrap/bootstrap-brew.sh"
+[settings.system_packages]
+sudo = false

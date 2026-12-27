@@ -11,8 +11,6 @@ configMapGenerator:
   - name: hermes-agent-bootstrap
     files:
       - resources/bootstrap.sh
-      - resources/bootstrap-brew.sh
       - resources/mise.toml
-      - resources/Brewfile
       - resources/config.yaml
       - resources/zz-hermes-mise.sh

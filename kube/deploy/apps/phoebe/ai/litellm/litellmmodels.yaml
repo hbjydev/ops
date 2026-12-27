@@ -59,6 +59,34 @@ spec:
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:
+  name: chatgpt-gpt-6.2-sol
+  labels:
+    app.kubernetes.io/name: &app litellm
+spec:
+  modelName: gpt-6.2-sol
+  params:
+    model: chatgpt/gpt-6.2-sol
+  info:
+    mode: responses
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: chatgpt-gpt-6.1-luna
+  labels:
+    app.kubernetes.io/name: &app litellm
+spec:
+  modelName: gpt-6.1-luna
+  params:
+    model: chatgpt/gpt-6.1-luna
+  info:
+    mode: responses
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
   name: chatgpt-gpt-5.6-luna
   labels:
     app.kubernetes.io/name: &app litellm

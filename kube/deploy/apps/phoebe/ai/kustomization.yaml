@@ -4,7 +4,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ./litellm
-  - ./hermes-agent/ks.yaml
+  - ./hermes-agent
   - ./mcp-auth-proxy
   - llmkube/controller.yaml
   - llmkube/ks.yaml
