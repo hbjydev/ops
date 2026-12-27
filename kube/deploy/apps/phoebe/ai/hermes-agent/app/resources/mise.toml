@@ -1,0 +1,10 @@
+[tools]
+node = "26.15.1"
+python = "3.14.9"
+
+# Optional formulae installed natively by mise, without a Homebrew installation.
+[bootstrap.packages]
+"brew:tree" = "latest"
+
+[settings.system_packages]
+sudo = false

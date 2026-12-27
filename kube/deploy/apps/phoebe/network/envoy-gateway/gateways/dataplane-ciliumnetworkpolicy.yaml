@@ -124,6 +124,14 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: hermes-agent
+      toPorts:
+        - ports:
+            - port: '9120'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             ingress.netpol.home.arpa/external: allow
           matchExpressions:
             - key: k8s:io.kubernetes.pod.namespace

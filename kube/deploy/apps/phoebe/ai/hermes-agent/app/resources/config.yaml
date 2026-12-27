@@ -1,0 +1,35 @@
+model:
+  provider: custom:litellm-responses
+  default: gpt-6.1-luna
+providers:
+  litellm-responses:
+    api: http://litellm.ai.svc.cluster.local:4000/v1
+    key_env: OPENAI_API_KEY
+    transport: codex_responses
+    default_model: gpt-6.1-luna
+    models:
+      gpt-6.1-luna: {}
+      gpt-6.2-sol: {}
+terminal:
+  backend: local
+  cwd: /opt/data/workspace
+  home_mode: real
+group_sessions_per_user: true
+plugins:
+  enabled: []
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+  public_url: https://hermes-agent.hayden.moe
+dashboard:
+  oauth:
+    provider: self-hosted
+    self_hosted:
+      issuer: https://sso.hayden.moe/oauth2/openid/hermes-agent
+      client_id: hermes-agent
+      scopes: "openid profile email"
+  # The external Envoy replicas have dynamic pod IPs. NetworkPolicy allows
+  # only those proxy endpoints to reach the listener, not other pods in this CIDR.
+  trusted_proxies:
+    - 172.18.0.0/16
