@@ -41,11 +41,29 @@ server name is `hayden.moe`. Create a **new, non-admin bot account**, for exampl
 `@hermes-agent:hayden.moe`, using your existing Continuwuity account-provisioning
 process. Do not reuse the existing Hermes device or your personal account.
 
-Sign into a Matrix client as that new account. Copy its access token from
-Element's Settings → Help & About → Advanced (do not paste it into a terminal
-history or Git). Create or invite the bot to a private, encrypted test room;
-note its actual room ID (starts with `!`, not the `#` alias). Get the exact Matrix
-user ID(s) authorised to talk to the bot.
+Phoebe uses Kanidm OIDC for Continuwuity, so a local bot does not need its own
+OIDC account or Element login. From your existing Matrix admin account, open the
+private server-admin room and run:
+
+```text
+!admin users create hermes-agent
+!admin users issue-token hermes-agent <generated-password>
+```
+
+Check `!admin users issue-token --help` if the installed version's syntax
+differs. This creates a device for the bot and returns its access token; see
+[Continuwuity's bot-account guidance](https://www.continuwuity.org/authentication/oidc#minting-tokens-for-non-oidc-accounts).
+Use the private admin room or the server console only. Save the generated token
+directly in 1Password; redact the password and token messages afterwards, but
+remember redaction is not a guarantee of erasure. Never use your personal
+access token. If exposed to anyone untrusted, revoke the bot's token and mint
+another before deploying.
+
+From your usual Matrix client, invite the bot to a private encrypted chat; it
+will join after startup. Note its actual room ID (starts with `!`, not the
+`#` alias). Element Web's room settings → Advanced shows the internal room ID;
+a message permalink containing the room ID also works on mobile. Get the exact
+Matrix user ID(s) authorised to talk to the bot.
 
 In the 1Password vault `cluster-phoebe`, create a distinct item named
 `app-hermes-agent` with these field labels:
