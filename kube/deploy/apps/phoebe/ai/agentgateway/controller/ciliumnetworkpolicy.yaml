@@ -29,7 +29,43 @@ spec:
     - fromEndpoints:
         - matchLabels:
             netpol.home.arpa/o11y: 'true'
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/instance: observability.otel-gateway
       toPorts:
         - ports:
             - port: '9092'
+              protocol: TCP
+---
+# The collector is in observability, not the controller's ai namespace.
+# Limit the outbound scrape grant to the two named pilot workloads and ports.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: np-e-a-otel-gateway-to-agentgateway-pilot-metrics
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: observability
+      app.kubernetes.io/instance: observability.otel-gateway
+      netpol.home.arpa/o11y: 'true'
+  enableDefaultDeny:
+    egress: false
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: agentgateway
+            app.kubernetes.io/instance: agentgateway-pilot-controller
+      toPorts:
+        - ports:
+            - port: '9092'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            gateway.networking.k8s.io/gateway-class-name: agentgateway-pilot
+            gateway.networking.k8s.io/gateway-name: agentgateway-pilot
+      toPorts:
+        - ports:
+            - port: '15020'
               protocol: TCP
