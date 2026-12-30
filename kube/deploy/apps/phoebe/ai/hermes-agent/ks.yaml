@@ -8,7 +8,7 @@ metadata:
   labels:
     kustomization.flux.home.arpa/helm-defaults: disabled
 spec:
-  suspend: true # Activate only after creating Matrix credentials and verifying gateway/storage.
+  suspend: false
   interval: 1h
   path: ./kube/deploy/apps/phoebe/ai/hermes-agent/app
   targetNamespace: ai
