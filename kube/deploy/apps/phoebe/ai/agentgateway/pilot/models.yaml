@@ -65,7 +65,7 @@ spec:
       action: Require
       policy:
         matchExpressions:
-          - apiKey.group in ['pilot', 'honcho']
+          - apiKey.group in ['smoke-local', 'pilot', 'honcho']
   custom:
     formats:
       - type: Embeddings
@@ -89,7 +89,7 @@ spec:
       action: Require
       policy:
         matchExpressions:
-          - apiKey.group in ['pilot', 'silo']
+          - apiKey.group in ['smoke-local', 'pilot', 'silo']
   custom:
     formats:
       - type: Rerank

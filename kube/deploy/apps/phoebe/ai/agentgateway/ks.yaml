@@ -50,13 +50,20 @@ spec:
       namespace: ai
     - name: onepassword
       namespace: external-secrets
+    - name: core-external-secrets-config
+      namespace: external-secrets
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  timeout: 10m
+  timeout: 12m
   wait: false
+  healthChecks:
+    - apiVersion: batch/v1
+      kind: Job
+      name: agentgateway-pilot-smoke-v1
+      namespace: ai
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

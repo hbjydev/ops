@@ -1,0 +1,62 @@
+---
+# The explicit versioned name keeps completed results available to Flux and telemetry.
+# When changing test code, bump this name and the Flux healthCheck together.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: agentgateway-pilot-smoke-v1
+  labels:
+    app.kubernetes.io/name: agentgateway-pilot-smoke
+spec:
+  activeDeadlineSeconds: 480
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agentgateway-pilot-smoke
+        agentgateway-pilot-client: "true"
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: smoke
+          image: docker.io/library/python:3.14.9-alpine@sha256:dbeb11d16bb95c3a7e3c25c842cb9f20cbc8c18f8be0461a4a0dcc861ad386a0
+          command: ["python3", "-B", "-u", "/test/smoke.py"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 96Mi
+          volumeMounts:
+            - name: script
+              mountPath: /test
+              readOnly: true
+            - name: credentials
+              mountPath: /keys
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: agentgateway-pilot-smoke
+        - name: credentials
+          secret:
+            secretName: agentgateway-pilot-keys
+            defaultMode: 0440
+            items:
+              - key: smoke-local
+                path: smoke-local
+              - key: smoke-denied
+                path: smoke-denied

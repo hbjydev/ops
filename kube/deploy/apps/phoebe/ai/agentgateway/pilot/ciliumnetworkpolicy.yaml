@@ -16,11 +16,10 @@ spec:
         - matchLabels:
             agentgateway-pilot-client: 'true'
             k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: agentgateway-pilot-smoke
       toPorts:
         - ports:
             - port: '8080'
-              protocol: TCP
-            - port: '8081'
               protocol: TCP
     - fromEntities:
         - host
@@ -106,6 +105,7 @@ spec:
   endpointSelector:
     matchLabels:
       agentgateway-pilot-client: 'true'
+      app.kubernetes.io/name: agentgateway-pilot-smoke
   enableDefaultDeny:
     egress: false
   egress:
@@ -117,8 +117,6 @@ spec:
       toPorts:
         - ports:
             - port: '8080'
-              protocol: TCP
-            - port: '8081'
               protocol: TCP
 ---
 apiVersion: cilium.io/v2
