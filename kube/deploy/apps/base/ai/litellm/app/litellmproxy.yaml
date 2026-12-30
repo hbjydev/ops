@@ -46,6 +46,11 @@ spec:
     merge_reasoning_content_in_choices: true
     set_verbose: false
 
+  # LiteLLM 1.114.0 runs as UID/GID 65532; existing token files may be root-owned.
+  podSecurityContext:
+    fsGroup: 65532
+    fsGroupChangePolicy: Always
+
   podAnnotations:
     reloader.stakater.com/auto: "true"
     configmap.reloader.stakater.com/reload: trusted-roots
@@ -65,7 +70,8 @@ spec:
     - name: postgres-certs
       secret:
         secretName: litellm-postgres-client
-        defaultMode: 0400
+        # libpq allows group-readable root-owned client keys, but not world access.
+        defaultMode: 0440
     - configMap:
         name: litellm-chatgpt-compat
       name: chatgpt-compat
