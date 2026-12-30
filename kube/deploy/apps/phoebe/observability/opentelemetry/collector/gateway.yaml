@@ -297,19 +297,9 @@ spec:
         timeout: 5s
 
     exporters:
-      otlp_http/vtraces:
-        traces_endpoint: http://vtsingle-victoria-traces.observability.svc.cluster.local:10428/insert/opentelemetry/v1/traces
-        compression: gzip
-        timeout: 10s
-        retry_on_failure:
-          enabled: true
-          initial_interval: 1s
-          max_interval: 30s
-          max_elapsed_time: 300s
-        sending_queue:
-          enabled: true
-          num_consumers: 4
-          queue_size: 1000
+      # Temporarily acknowledge and discard new traces while VictoriaTraces is full.
+      # Stored traces and its PVC are untouched; restore the OTLP exporter after investigation.
+      nop/traces: {}
 
       otlp_http/vmetrics:
         metrics_endpoint: http://vmsingle-victoria-metrics.observability.svc.cluster.local:8428/opentelemetry/v1/metrics
@@ -352,8 +342,8 @@ spec:
       pipelines:
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, k8s_attributes, resource, batch]
-          exporters: [otlp_http/vtraces]
+          processors: []
+          exporters: [nop/traces]
 
         metrics/otel:
           receivers: [otlp]
