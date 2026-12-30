@@ -1,0 +1,110 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: agentgateway-pilot-crds
+spec:
+  interval: 1h
+  url: oci://cr.agentgateway.dev/charts/agentgateway-crds
+  ref:
+    tag: v1.8.1
+    digest: sha256:52711651d4afe72d690bc2c500094054a0a63f665ccc85b50b76062487d4d408
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: agentgateway-pilot-crds
+spec:
+  interval: 1h
+  releaseName: agentgateway-pilot-crds
+  chartRef:
+    kind: OCIRepository
+    name: agentgateway-pilot-crds
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RemediateOnFailure
+    remediation:
+      retries: 2
+      remediateLastFailure: false
+  timeout: 10m
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: agentgateway-pilot-controller
+spec:
+  interval: 1h
+  url: oci://cr.agentgateway.dev/charts/agentgateway
+  ref:
+    tag: v1.8.1
+    digest: sha256:cd6f775d60e421c877823c51b4b07bfedefae35d5c62eee0a40431794ba4f03a
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: agentgateway-pilot-controller
+spec:
+  interval: 1h
+  releaseName: agentgateway-pilot-controller
+  chartRef:
+    kind: OCIRepository
+    name: agentgateway-pilot-controller
+  install:
+    crds: CreateReplace
+    strategy:
+      name: RetryOnFailure
+  upgrade:
+    crds: CreateReplace
+    strategy:
+      name: RemediateOnFailure
+    remediation:
+      retries: 2
+      remediateLastFailure: false
+  timeout: 10m
+  dependsOn:
+    - name: agentgateway-pilot-crds
+  values:
+    fullnameOverride: agentgateway-pilot-controller
+    gatewayClassName: agentgateway-pilot
+    controllerName: agentgateway.dev/agentgateway-pilot
+    rbac:
+      gatewayNamespaces:
+        - ai
+    discoveryNamespaceSelectors:
+      - matchLabels:
+          kubernetes.io/metadata.name: ai
+    podLabels:
+      egress.netpol.home.arpa/apiserver: allow
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
+    controller:
+      replicaCount: 1
+      xds:
+        mode: tls
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+    monitoring:
+      enabled: true
+      serviceMonitor:
+        scrapeNativeHistograms: false
+      proxy:
+        gatewayClassNames:
+          - agentgateway-pilot
+      grafanaDashboard:
+        enabled: false

@@ -1,0 +1,93 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: agentgateway-pilot-mcp
+spec:
+  mcp:
+    targets:
+      - name: context7
+        static:
+          host: mcp.context7.com
+          port: 443
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: agentgateway-pilot-context7
+            tls:
+              sni: mcp.context7.com
+      - name: kguardian
+        static:
+          host: kguardian-llm-bridge.kguardian.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+      - name: hass
+        static:
+          host: mcp-hass.ai.svc.cluster.local
+          port: 8086
+          path: /mcp
+          protocol: StreamableHTTP
+      - name: miniflux
+        static:
+          host: mcp-miniflux.ai.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+          policies:
+            auth:
+              secretRef:
+                name: agentgateway-pilot-miniflux
+      - name: victorialogs
+        static:
+          host: mcp-victorialogs.ai.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+      - name: victoriametrics
+        static:
+          host: mcp-victoriametrics.ai.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+    sessionRouting: Stateful
+    failureMode: FailClosed
+    prefixMode: Always
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: agentgateway-pilot-mcp
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-pilot
+      sectionName: mcp
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /mcp
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: agentgateway-pilot-mcp
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-pilot-mcp-auth
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-pilot-mcp
+  traffic:
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - apiKey.group in ['pilot', 'mcp']
