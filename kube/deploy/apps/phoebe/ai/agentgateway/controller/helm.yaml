@@ -44,8 +44,8 @@ spec:
   interval: 1h
   url: oci://cr.agentgateway.dev/charts/agentgateway
   ref:
-    tag: v1.8.1
-    digest: sha256:cd6f775d60e421c877823c51b4b07bfedefae35d5c62eee0a40431794ba4f03a
+    tag: v1.9.0
+    digest: sha256:c8eeb64cbd2d63e55e6271c0a5bcc9b67844e8967a6fe11b231a42c983bb6374
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
