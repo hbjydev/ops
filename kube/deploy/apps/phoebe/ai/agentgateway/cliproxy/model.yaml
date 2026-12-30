@@ -1,0 +1,48 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: cliproxy-gpt-5.4-nano
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-pilot
+      sectionName: llm
+  provider: Custom
+  policies:
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - apiKey.group in ['pilot']
+    auth:
+      secretRef:
+        name: agentgateway-cliproxy
+  custom:
+    formats:
+      - type: Responses
+    backendRef:
+      name: agentgateway-cliproxy
+      port: 8317
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-5.4-nano
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-pilot
+      sectionName: llm
+  provider: OpenAI
+  policies:
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - apiKey.group in ['pilot']
+    auth:
+      secretRef:
+        name: agentgateway-pilot-openai

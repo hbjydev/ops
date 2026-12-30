@@ -1,0 +1,202 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: np-x-a-agentgateway-pilot
+spec:
+  endpointSelector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-class-name: agentgateway-pilot
+      gateway.networking.k8s.io/gateway-name: agentgateway-pilot
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            agentgateway-pilot-client: 'true'
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+            - port: '8081'
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+            - port: '8081'
+              protocol: TCP
+            - port: '15021'
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            netpol.home.arpa/o11y: 'true'
+      toPorts:
+        - ports:
+            - port: '15020'
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: agentgateway
+            app.kubernetes.io/instance: agentgateway-pilot-controller
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: '9978'
+              protocol: TCP
+    - toEndpoints:
+        - matchExpressions:
+            - key: inference.llmkube.dev/service
+              operator: In
+              values:
+                - qwen3-embedding-0.6b
+                - qwen3-reranker-0.6b
+          matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: mcp-server
+            app.kubernetes.io/managed-by: litellm-operator
+            k8s:io.kubernetes.pod.namespace: ai
+          matchExpressions:
+            - key: app.kubernetes.io/name
+              operator: In
+              values:
+                - mcp-hass
+                - mcp-miniflux
+                - mcp-victorialogs
+                - mcp-victoriametrics
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+            - port: '8086'
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: kguardian-llm-bridge
+            k8s:io.kubernetes.pod.namespace: kguardian
+            app.kubernetes.io/instance: kguardian
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+    - toFQDNs:
+        - matchName: hyper.charm.land
+        - matchName: mcp.context7.com
+      toPorts:
+        - ports:
+            - port: '443'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: np-e-a-agentgateway-pilot-client
+spec:
+  endpointSelector:
+    matchLabels:
+      agentgateway-pilot-client: 'true'
+  enableDefaultDeny:
+    egress: false
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            gateway.networking.k8s.io/gateway-class-name: agentgateway-pilot
+            gateway.networking.k8s.io/gateway-name: agentgateway-pilot
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+            - port: '8081'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: np-i-a-agentgateway-pilot-qwen
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: inference.llmkube.dev/service
+        operator: In
+        values:
+          - qwen3-embedding-0.6b
+          - qwen3-reranker-0.6b
+  enableDefaultDeny:
+    ingress: false
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            gateway.networking.k8s.io/gateway-class-name: agentgateway-pilot
+            gateway.networking.k8s.io/gateway-name: agentgateway-pilot
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: np-i-a-agentgateway-pilot-mcp
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: mcp-server
+      app.kubernetes.io/managed-by: litellm-operator
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - mcp-hass
+          - mcp-miniflux
+          - mcp-victorialogs
+          - mcp-victoriametrics
+  enableDefaultDeny:
+    ingress: false
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            gateway.networking.k8s.io/gateway-class-name: agentgateway-pilot
+            gateway.networking.k8s.io/gateway-name: agentgateway-pilot
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP
+            - port: '8086'
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: np-i-a-agentgateway-pilot-kguardian
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kguardian-llm-bridge
+      k8s:io.kubernetes.pod.namespace: kguardian
+      app.kubernetes.io/instance: kguardian
+  enableDefaultDeny:
+    ingress: false
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            gateway.networking.k8s.io/gateway-class-name: agentgateway-pilot
+            gateway.networking.k8s.io/gateway-name: agentgateway-pilot
+            k8s:io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: '8080'
+              protocol: TCP

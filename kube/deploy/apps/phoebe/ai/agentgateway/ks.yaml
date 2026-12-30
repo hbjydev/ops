@@ -1,0 +1,99 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agentgateway-pilot-controller
+  namespace: ai
+  labels:
+    kustomization.flux.home.arpa/helm-defaults: disabled
+spec:
+  suspend: true # Enable only in a reviewed change after the pilot preflight.
+  interval: 1h
+  path: ./kube/deploy/apps/phoebe/ai/agentgateway/controller
+  targetNamespace: ai
+  dependsOn:
+    - name: core-envoy-gateway
+      namespace: network
+    - name: core-prometheus-crds
+      namespace: observability
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 10m
+  wait: false
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: agentgateway-pilot-crds
+      namespace: ai
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: agentgateway-pilot-controller
+      namespace: ai
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agentgateway-pilot
+  namespace: ai
+  labels:
+    kustomization.flux.home.arpa/helm-defaults: disabled
+spec:
+  suspend: true # Enable only in a reviewed change after the pilot preflight.
+  interval: 1h
+  path: ./kube/deploy/apps/phoebe/ai/agentgateway/pilot
+  targetNamespace: ai
+  dependsOn:
+    - name: agentgateway-pilot-controller
+      namespace: ai
+    - name: onepassword
+      namespace: external-secrets
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 10m
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: agentgateway-cliproxy
+  namespace: ai
+  labels:
+    kustomization.flux.home.arpa/helm-defaults: disabled
+spec:
+  suspend: true # Enable only in a reviewed change after the pilot preflight.
+  interval: 1h
+  path: ./kube/deploy/apps/phoebe/ai/agentgateway/cliproxy
+  targetNamespace: ai
+  dependsOn:
+    - name: agentgateway-pilot
+      namespace: ai
+    - name: onepassword
+      namespace: external-secrets
+    - name: miroir-config
+      namespace: miroir-system
+    - name: core-kopiur-config
+      namespace: kopiur-system
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 10m
+  wait: false
+  components:
+    - ../../../../../../components/kopiur
+  postBuild:
+    substitute:
+      APP: agentgateway-cliproxy
+      KOPIUR_CAPACITY: 1Gi
+      KOPIUR_REPOSITORY: hetzner
+      KOPIUR_STORAGECLASS: miroir-local
+      KOPIUR_SNAPSHOTCLASS: miroir-snap
+      KOPIUR_UID: '1000'
+      KOPIUR_GID: '1000'
