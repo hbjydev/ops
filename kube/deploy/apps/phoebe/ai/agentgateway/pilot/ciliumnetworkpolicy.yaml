@@ -34,6 +34,8 @@ spec:
     - fromEndpoints:
         - matchLabels:
             netpol.home.arpa/o11y: 'true'
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/instance: observability.otel-gateway
       toPorts:
         - ports:
             - port: '15020'
