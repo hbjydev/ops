@@ -63,7 +63,7 @@ spec:
       KOPIUR_REPOSITORY: hetzner
       KOPIUR_SNAPSHOTCLASS: miroir-snap
       RETENTION_PERIOD: '"12"'
-      STORAGE_CAPACITY: 50Gi
+      STORAGE_CAPACITY: 100Gi
       STORAGE_CLASS: miroir-local
   prune: true
   retryInterval: 2m
@@ -172,3 +172,4 @@ spec:
     namespace: flux-system
   targetNamespace: observability
   timeout: 5m
+
