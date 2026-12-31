@@ -70,7 +70,7 @@ spec:
     formats:
       - type: Embeddings
     backendRef:
-      name: qwen3-embedding-0.6b
+      name: qwen3-embedding-0-6b
       port: 8080
 ---
 apiVersion: agentgateway.dev/v1alpha1
@@ -94,5 +94,5 @@ spec:
     formats:
       - type: Rerank
     backendRef:
-      name: qwen3-reranker-0.6b
+      name: qwen3-reranker-0-6b
       port: 8080
