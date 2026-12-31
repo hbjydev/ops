@@ -46,6 +46,10 @@ arg "<op-token>" help="The 1Password token to use for Flux."
 '''
 tools = { "aqua:chevdor/tera-cli" = "0.5.1" }
 run = '''
+if [ "${usage_cluster?}" = "phoebe" ]; then
+  echo "Phoebe uses the checked-in kubernetes/flux/cluster root; do not generate a second Flux root." >&2
+  exit 1
+fi
 flux_templates_dir="{{ config_root }}/.mise/conf.d/bootstrap/flux"
 templates_out_dir="{{ config_root }}/kube/clusters/${usage_cluster?}/flux"
 mise run //:util:render "${usage_cluster?}" "${flux_templates_dir}/apps.yaml" --output "${templates_out_dir}/apps.yaml"

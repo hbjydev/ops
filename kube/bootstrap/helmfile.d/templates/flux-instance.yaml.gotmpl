@@ -1,3 +1,6 @@
 {{- $cluster := requiredEnv "CLUSTER_NAME" -}}
 {{- $path := printf "../../../clusters/%s/flux/instance/helmrelease.yaml" $cluster -}}
+{{- if eq $cluster "phoebe" -}}
+{{- $path = "../../../deploy/apps/phoebe/flux-system/flux-instance/app/helmrelease.yaml" -}}
+{{- end -}}
 {{ (readFile $path | fromYaml).spec.values | toYaml }}

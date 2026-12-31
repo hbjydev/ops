@@ -12,8 +12,8 @@ Cluster-specific values are direct HelmRelease patches in those local Flux
 Kustomizations. Shared defaults remain inline in the shared releases.
 
 All workloads and infrastructure configuration now live under `kube/deploy`.
-The remaining `kubernetes/flux/cluster` files are the Flux compatibility entry
-point. See [deployment layers](../core/gitops.md#deployment-layers) for selection,
+The `kubernetes/flux/cluster` files are the sole Flux entry point and cluster
+metadata. See [deployment layers](../core/gitops.md#deployment-layers) for selection,
 namespace composition and the Helm-defaults opt-out label.
 
 The [migration plan](phoebe-migration.md) records the earlier ownership transfers,

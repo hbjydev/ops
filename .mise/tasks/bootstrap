@@ -15,6 +15,9 @@ core_dir="${root_dir}/kube/deploy/core"
 cluster_dir="${root_dir}/kube/clusters/${cluster}"
 talos_dir="${root_dir}/kube/clusters/${cluster}/talos"
 flux_dir="${root_dir}/kube/clusters/${cluster}/flux"
+if [ "${cluster}" = "phoebe" ]; then
+  flux_dir="${root_dir}/kubernetes/flux/cluster"
+fi
 
 export TALOSCONFIG="${cluster_dir}/talosconfig"
 export KUBECONFIG="${cluster_dir}/kubeconfig"
