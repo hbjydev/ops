@@ -18,7 +18,8 @@ Sharing a definition does not require deploying it to every cluster.
 | `kube/deploy/core/` | Shared controllers and policies |
 | `kube/deploy/apps/base/` | Reusable application definitions selected by each cluster |
 | `kube/deploy/apps/phoebe/` | Phoebe application selection and overrides |
-| `kube/clusters/phoebe/` | Flux entry point, cluster identity and Talos configuration |
+| `kubernetes/flux/cluster/` | Canonical Flux entry point and cluster identity |
+| `kube/clusters/phoebe/` | Cluster-local components and Talos configuration |
 | `kube/components/` | Reusable database, identity, backup and namespace integration |
 | `pki/` | Certificate authority lifecycle and public certificates |
 

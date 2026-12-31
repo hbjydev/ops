@@ -55,8 +55,9 @@ application consumes them. Grafana/Gatus/Home Assistant configuration generators
 retain their substitution controls. Only Helm values transport ConfigMaps have
 been removed.
 
-Phoebe's Flux instance retains `kubernetes/flux/cluster` as its compatibility
-entry point. Bootstrap redesign is separate from this layout change.
+Phoebe uses `kubernetes/flux/cluster` as its sole Flux entry point. Its bootstrap
+Helmfile reads values from the same deployed FluxInstance HelmRelease. Further
+bootstrap redesign is separate from this layout change.
 
 ### Reusable workload integrations
 
@@ -185,9 +186,8 @@ different owner requires staged pruning protection and verification of adoption.
 ## Cluster metadata
 
 Phoebe's deployment metadata is defined in
-`kube/clusters/phoebe/flux/clusterinfo.yaml`. Its active compatibility entry point
-in `kubernetes/flux/cluster` imports that file, so both the current and future
-entry points use the same `flux-system/cluster-info` ConfigMap.
+`kubernetes/flux/cluster/clusterinfo.yaml` alongside the sole Flux root. The
+`flux-system/cluster-info` ConfigMap identity and contents remain unchanged.
 
 `cluster-apps` requires this ConfigMap via `postBuild.substituteFrom`. Its child
 Kustomization defaults forward `CLUSTER`, `CLUSTER_DNS_IP`,

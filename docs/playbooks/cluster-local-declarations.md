@@ -31,9 +31,9 @@ important to retain through this transition.
 
 ## Active entry points
 
-Phoebe currently loads `kubernetes/flux/cluster/ks.yaml`, not
-`kube/clusters/phoebe/flux/apps.yaml`. Check the live `cluster-apps.spec` against
-that active definition before rollout. Its Helm defaults selector must exclude
+Phoebe loads `kubernetes/flux/cluster/ks.yaml` as its sole Flux entry point.
+The unfinished alternate Phoebe root has been removed. Check the live
+`cluster-apps.spec` against the active definition before rollout. Its Helm defaults selector must exclude
 `kustomization.flux.home.arpa/helm-defaults: disabled`; otherwise it replaces
 child overrides even if the newer cluster-root definition is correct. Preserve
 the active root’s Helm recovery policy when moving it into local declarations.
