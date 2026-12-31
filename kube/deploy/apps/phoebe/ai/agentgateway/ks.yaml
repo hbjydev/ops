@@ -62,7 +62,7 @@ spec:
   healthChecks:
     - apiVersion: batch/v1
       kind: Job
-      name: agentgateway-pilot-smoke-v2
+      name: agentgateway-pilot-smoke-v3
       namespace: ai
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
