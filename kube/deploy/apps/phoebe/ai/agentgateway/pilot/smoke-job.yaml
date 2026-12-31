@@ -4,7 +4,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: agentgateway-pilot-smoke-v2
+  name: agentgateway-pilot-smoke-v3
   labels:
     app.kubernetes.io/name: agentgateway-pilot-smoke
 spec:
