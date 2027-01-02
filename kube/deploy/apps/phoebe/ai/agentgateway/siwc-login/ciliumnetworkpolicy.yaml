@@ -1,0 +1,21 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: np-e-a-agentgateway-siwc-login
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: agentgateway-siwc-login
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  # The cluster's existing default-deny and kube-dns policies still apply.
+  # No listener Service or pod ingress; kubectl exec uses the Kubernetes API.
+  egress:
+    - toFQDNs:
+        - matchName: auth.openai.com
+      toPorts:
+        - ports:
+            - port: '443'
+              protocol: TCP

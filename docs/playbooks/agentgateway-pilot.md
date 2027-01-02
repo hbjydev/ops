@@ -98,3 +98,30 @@ The active Flux parent was rendered before/after against main at `62747aec60d9bc
 The original v1 smoke used local model requests. v2 deliberately makes only four `GET /v1/models` requests per convergence attempt and logs fixed redacted statuses and counts; do not invoke Qwen models during the pilot or treat discovery as inference validation. A new Job name and Flux healthCheck select the revised code. The optional CLIProxyAPI child remains suspended.
 
 The v2 pilot authenticated correctly but the authorized key received zero models. The custom backend refs used the dotted client-visible model IDs instead of the generated Kubernetes Service names, which are `qwen3-embedding-0-6b` and `qwen3-reranker-0-6b`. AgentGateway v1.8.1 rejects dotted Service names during route translation. v3 corrects only the two Service references and reruns the identical discovery-only script. Keep the dotted model IDs and authorization groups unchanged. Before proceeding, confirm the live Service ports and current-generation model conditions (`Accepted` and `ResolvedRefs`), and the v3 result. Expected responses are 401/401/200/200 and model counts 2/0; discovery does not verify inference.
+
+## Separate owner-only Sign in with ChatGPT login stage
+
+The new `agentgateway-siwc-login` Flux child is a **login-only holding deployment**. It owns a separately named 1Gi mirrored/Kopiur-backed claim (`agentgateway-siwc`), not the legacy LiteLLM or API-only CLIProxy claim. Only the owner with existing Kubernetes exec access can initiate commands. There is no Service, model route, admin API, or proxy server; outbound pod access is limited to DNS and `auth.openai.com:443` under the existing cluster policies. No upstream inference is performed. Review storage and repository health before rollout. The backed-up PVC contains renewable credentials and must be kept private, including restores.
+
+CLIProxyAPI v8.1.41 requires a valid existing Codex credential before its explicit [Sign in with ChatGPT binding](https://github.com/router-for-me/CLIProxyAPI/blob/v8.1.41/internal/cmd/siwc_bind.go). The latter requests the direct plan-use scope and stores the approved SIWC registration and host ID on Phoebe. It is not a request to serve arbitrary inference through the original Codex credential. Review the [supported plan-use flow](https://developers.openai.com/siwc/token-sharing-open-source) and approve only the intended account/workspace and usage. Never paste passwords, device codes, callback URLs, auth JSON, or tokens in chat/logs.
+
+After Flux reports the login deployment Ready, use the phone's authenticated Kubernetes terminal over VPN:
+
+```sh
+kubectl -n ai rollout status deploy/agentgateway-siwc-login
+kubectl -n ai exec -it deploy/agentgateway-siwc-login -- sh /config/device-login.sh
+```
+
+Open the official OpenAI device verification page printed by the command and approve your own sign-in. If device authorization is disabled or not available, stop rather than work around account policy. After completion, start the dedicated plan-sharing authorization:
+
+```sh
+kubectl -n ai exec -it deploy/agentgateway-siwc-login -- sh /config/plan-bind.sh
+```
+
+Open the printed authorization URL in your phone browser; review the requested direct plan-use scope. The pinned CLI supports pasting the resulting loopback callback URL into **its own private interactive terminal prompt** if the phone cannot reach the callback. Alternatively, with another terminal on the phone and the CLI listening, forward the callback only to local loopback:
+
+```sh
+kubectl -n ai port-forward --address 127.0.0.1 deploy/agentgateway-siwc-login 1455:1455
+```
+
+The bind command must explicitly report success. Do not copy the resulting files to other workloads or enable the management server. Report only whether sign-in succeeded, not its contents. No provider traffic can reach this login pod. Keep the existing API-only `agentgateway-cliproxy` child suspended. A separate reviewed runtime change must stop the login pod before attaching its PVC, verify the SIWC grant fail-closed, restrict inference to the official Responses endpoint and explicitly supported models, and ensure the original outer Codex grant cannot be selected for general inference. Confirm exact plan/model entitlements and usage controls before any authorized test; no consumer migration follows from sign-in alone.
